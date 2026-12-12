@@ -38,6 +38,11 @@ uv run --locked pre-commit run --all-files
 | Frontend snapshot loading | `apps/web/src/api/snapshot.test.ts`, `apps/web/src/components/SnapshotNotice.test.tsx` | Content type, exact size, SHA-256, strict schemas, labels and cross-asset references are verified; corrupt snapshots fall back with an error notice; dates and release IDs are visible. |
 | Browser smoke and accessibility | `apps/web/e2e/dashboard.spec.ts` (optional, not run by hosted CI) | Demo, published and corrupt-snapshot states disclose their source; routes remain keyboard-accessible and pass automated WCAG checks. |
 
+The Docker stack is an optional local check, not part of hosted CI. Run
+`uv run --locked python scripts/verify_docker_stack.py`; it covers live PostgreSQL
+migration, HTTPS login, outage recovery, graceful shutdown and persistence. See the
+[local runbook](LOCAL-RUNBOOK.md).
+
 ## Security and privacy checklist
 
 - [ ] No wildcard credentialed CORS, non-loopback Host or plain-HTTP admin mutation accepted.

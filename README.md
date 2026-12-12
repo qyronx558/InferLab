@@ -68,6 +68,23 @@ database only after operator configuration and opens no network listener.
 Env example files are not loaded automatically;
 the frontend example sets only a public display title.
 
+## Run the stack in Docker (optional)
+
+With Docker Desktop running, this starts PostgreSQL, migrations, the HTTPS API and
+the HTTPS web console, all published on `127.0.0.1` only:
+
+```powershell
+docker compose build
+docker compose run --rm setup   # First time only: prompts for an admin password.
+docker compose up --detach --wait
+# Dashboard: https://127.0.0.1:5173   Admin: https://127.0.0.1:5173/admin
+docker compose down             # Stops everything; database contents are kept.
+```
+
+The images are CPU-only and contain no model weights or secrets. GPU inference and
+the worker stay native on Windows. Read the [local runbook](docs/LOCAL-RUNBOOK.md)
+for certificate trust, the native worker, backup, rotation and troubleshooting.
+
 ## Local database
 
 SQLAlchemy models and Alembic migrations support SQLite development and an
@@ -233,7 +250,7 @@ Never put secrets in `VITE_` variables: they become public bundle content. Keep
 model weights, databases, traces and `.env` files out of Git. Setup preserves
 existing `.env` files and does not modify experiments or model data. Dependency
 install/build hooks execute third-party code; review lockfile changes. No cloud
-keys, paid services, automatic model downloads, Docker or hosted GPU jobs are included.
+keys, paid services, automatic model downloads or hosted GPU jobs are included.
 
 Read the [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md),
 [zero-cost ADR](docs/ADR-001-zero-cost.md),

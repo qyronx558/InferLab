@@ -32,8 +32,9 @@ uv run --locked alembic upgrade head
 ```
 
 `postgres://` and `postgresql://` normalize to psycopg 3; unsupported database
-drivers are rejected. No PostgreSQL server, Docker container, paid service or
-database account is provisioned. Configure TLS appropriately for an external
+drivers are rejected. The optional Compose stack supplies a local PostgreSQL; see
+[LOCAL-RUNBOOK.md](LOCAL-RUNBOOK.md). No paid service or remote database account is
+provisioned. Configure TLS appropriately for an external
 PostgreSQL server. Engines disable parameter echoing; avoid enabling SQL/debug
 logging or pasting database URLs into errors/issues. Environment URLs bypass
 Alembic INI interpolation, including percent-encoded passwords.
@@ -190,7 +191,8 @@ migrated schema against ORM metadata, persist synthetic evidence and exercise
 indexes, checks, foreign keys, units, UTC and privacy surfaces. They also compile
 PostgreSQL upgrade/downgrade SQL offline using the psycopg dialect. Offline DDL
 validation is **not a live PostgreSQL migration test**; test against a disposable
-owner-controlled PostgreSQL database before adopting it. No test contacts a remote
+owner-controlled PostgreSQL database before adopting it.
+`scripts/verify_docker_stack.py` does that for upgrade and drift, but not downgrade. No test contacts a remote
 database or uses GPU/cloud credentials.
 
 References: [SQLAlchemy constraints](https://docs.sqlalchemy.org/en/20/core/constraints.html),
