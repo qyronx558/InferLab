@@ -103,13 +103,13 @@ not enable Cloudflare Web Analytics or other injected scripts; the policy blocks
 Until a release exists, the site shows bundled data labeled **DEMO DATA**. To publish:
 
 ```powershell
-uv run --locked inferlab-publish --validate-only
-uv run --locked inferlab-publish
-git add apps/web/public/data
-git diff --cached   # Review every public value before committing.
+uv run --locked python scripts/publish_release.py prepare
+# Review every file in .local\publish\v1, then use the hash that prepare printed:
+uv run --locked python scripts/publish_release.py push --approve <SHA256>
 ```
 
-Merge through a pull request. The repository is public, so data is public as soon as it
+This opens a pull request; merging it deploys the data. See
+[PRIVATE-CONNECTIVITY.md](PRIVATE-CONNECTIVITY.md) for what it checks. The repository is public, so data is public as soon as it
 is pushed, before deployment. Removing it later does not recall copies or Git history.
 
 ## Smoke test after each deployment

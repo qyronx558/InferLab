@@ -47,6 +47,10 @@ The public site is checked by `npm run build:pages` in CI and by
 `apps/web/e2e/public-site.spec.ts` against a deployed URL. See
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
+Run `scripts/check-exposure.ps1` on the owner's PC before a release. It must report that
+project ports and GPU engines are loopback only. See
+[PRIVATE-CONNECTIVITY.md](PRIVATE-CONNECTIVITY.md).
+
 ## Security and privacy checklist
 
 - [ ] No wildcard credentialed CORS, non-loopback Host or plain-HTTP admin mutation accepted.

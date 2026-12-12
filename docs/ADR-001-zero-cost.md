@@ -10,7 +10,7 @@ InferLab needs public benchmark reading with the laptop powered off, one authent
 
 Host the built React site and reviewed, sanitized versioned JSON on Cloudflare Pages Free using its provider subdomain. Keep FastAPI, SQLite, one worker and inference engines on the owner's laptop; administer through an authenticated loopback console. Publish explicitly from a validated local export. Public browsing has no dependency on private services or cloud database availability.
 
-No Pages Functions, Redis, hosted GPU, cloud API, paid telemetry, paid subscription or purchased domain in MVP. Neon/PostgreSQL and an authenticated remote-access channel require a later decision with fresh quota/security checks. Zero cost is a constrained operating target, not a perpetual pricing or uptime guarantee.
+No Pages Functions, Redis, hosted GPU, cloud API, paid telemetry, paid subscription or purchased domain in MVP. Neon/PostgreSQL and an authenticated remote-access channel require a later decision with fresh quota/security checks; [ADR-003](ADR-003-cloud-database.md) made it and declined both. Zero cost is a constrained operating target, not a perpetual pricing or uptime guarantee.
 
 ## Current constraints and operating budgets
 
