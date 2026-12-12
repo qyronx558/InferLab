@@ -1,0 +1,142 @@
+# Local-only stack: PostgreSQL, explicit migrations, HTTPS API and HTTPS web console.
+# GPU inference stays native on Windows. Start-up path: docs/LOCAL-RUNBOOK.md
+name: inferlab
+
+x-service: &service
+  init: true
+  restart: 'no'
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+x-app: &app
+  <<: *service
+  read_only: true
+  tmpfs: ['/tmp']
+  cap_drop: [ALL]
+
+services:
+  db:
+    <<: *service
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    environment:
+      POSTGRES_USER: inferlab
+      POSTGRES_DB: inferlab
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [db-password]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports: ['127.0.0.1:${INFERLAB_DB_PORT:-55432}:5432']
+    stop_grace_period: 60s
+    healthcheck:
+      # TCP, not the socket: first-time initialization listens on the socket only.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, inferlab, -d, inferlab]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  # One-shot. The API itself still never creates or migrates tables.
+  migrate:
+    <<: *app
+    image: ${COMPOSE_PROJECT_NAME:-inferlab}-api
+    pull_policy: never
+    command: [alembic, upgrade, head]
+    secrets: [db-password]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    image: ${COMPOSE_PROJECT_NAME:-inferlab}-api
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      target: api
+    environment:
+      INFERLAB_CONSOLE_ORIGIN: https://127.0.0.1:${INFERLAB_WEB_PORT:-5173}
+    secrets: [db-password, admin-password-hash, tls-cert, tls-key]
+    ports: ['127.0.0.1:${INFERLAB_API_PORT:-8000}:8000']
+    stop_grace_period: 20s
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      # A public database read: /health alone reports liveness without the database.
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import ssl, urllib.request as r;
+          r.urlopen('https://127.0.0.1:8000/api/v1/public/reports?limit=1', timeout=4,
+          context=ssl.create_default_context(cafile='/run/secrets/tls-cert')).read()
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+
+  # Independent of the API on purpose: public pages must work while it is down.
+  web:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        VITE_API_BASE_URL: https://127.0.0.1:${INFERLAB_API_PORT:-8000}
+        VITE_APP_TITLE: ${VITE_APP_TITLE:-InferLab}
+    secrets: [tls-cert, tls-key]
+    ports: ['127.0.0.1:${INFERLAB_WEB_PORT:-5173}:8443']
+    stop_grace_period: 10s
+    healthcheck:
+      test: [CMD, wget, -q, --no-check-certificate, -O, /dev/null, 'https://127.0.0.1:8443/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # Opt-in and CPU-only. Never run it alongside a native worker: the OS lock that
+  # protects the GPU is not shared between Windows and this container.
+  worker:
+    <<: *app
+    profiles: [worker]
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      target: worker
+    environment:
+      INFERLAB_WORKER_POLICY_FILE: ${INFERLAB_WORKER_POLICY_FILE:-}
+      INFERLAB_RUNNER_FACTORY: ${INFERLAB_RUNNER_FACTORY:-}
+      INFERLAB_GPU_LOCK_FILE: /var/lib/inferlab/gpu.lock
+      PYTHONPATH: /etc/inferlab/worker
+    secrets: [db-password]
+    volumes:
+      - '${INFERLAB_STACK_DIR:-./.local/docker}/worker:/etc/inferlab/worker:ro'
+      - 'worker-locks:/var/lib/inferlab'
+    stop_grace_period: 30s
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # One-shot: creates missing secrets and the TLS certificate, never overwrites.
+  setup:
+    <<: *app
+    profiles: [setup]
+    image: ${COMPOSE_PROJECT_NAME:-inferlab}-api
+    pull_policy: never
+    network_mode: none
+    command: [python, docker/provision.py]
+    volumes: ['${INFERLAB_STACK_DIR:-./.local/docker}:/provision']
+
+secrets:
+  db-password: { file: '${INFERLAB_STACK_DIR:-./.local/docker}/secrets/db-password' }
+  admin-password-hash:
+    { file: '${INFERLAB_STACK_DIR:-./.local/docker}/secrets/admin-password-hash' }
+  tls-cert: { file: '${INFERLAB_STACK_DIR:-./.local/docker}/tls/cert.pem' }
+  tls-key: { file: '${INFERLAB_STACK_DIR:-./.local/docker}/tls/key.pem' }
+
+volumes:
+  db-data:
+  worker-locks:

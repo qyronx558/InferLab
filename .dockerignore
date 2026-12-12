@@ -1,0 +1,34 @@
+# Allowlist: anything not named here (weights, databases, .env, .local, .git) never
+# reaches the build context, so it cannot end up in an image layer or build cache.
+**
+!package.json
+!package-lock.json
+!.npmrc
+!apps/web/**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!migrations/**
+!apps/api/pyproject.toml
+!apps/api/src/**
+!packages/inferlab_core/pyproject.toml
+!packages/inferlab_core/src/**
+!worker/pyproject.toml
+!worker/src/**
+!docker/entrypoint.sh
+!docker/provision.py
+!docker/nginx.conf
+
+# Defense in depth inside the allowlisted trees.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.gguf
+**/*.safetensors
+**/*.db
+**/*.sqlite*
+**/*.log
+**/node_modules
+**/dist
+**/__pycache__
