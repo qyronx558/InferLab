@@ -9,6 +9,7 @@ from threading import Event
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from inferlab_api import error_log
 from inferlab_api.database.session import create_database_engine, session_factory
 
 from .contracts import WorkerPolicy
@@ -32,6 +33,7 @@ def main() -> None:
         return
     if not policy_path or not factory:
         parser.error("Both a private policy file and a trusted runner factory are required")
+    error_log.configure()
     stop = Event()
 
     def request_stop(signum: int, frame: object) -> None:
@@ -55,11 +57,13 @@ def main() -> None:
         worker.serve(stop, once=args.once, resume=args.resume)
     except WorkerAlreadyRunning:
         parser.exit(1, "InferLab worker: another local process owns the GPU lock.\n")
-    except (ValueError, OSError):
+    except (ValueError, OSError) as error:
+        error_log.record("worker_stopped", error)
         parser.exit(
             1, "InferLab worker: invalid/unavailable local configuration; no result accepted.\n"
         )
-    except (SQLAlchemyError, RuntimeError):
+    except (SQLAlchemyError, RuntimeError) as error:
+        error_log.record("worker_stopped", error)
         parser.exit(1, "InferLab worker: storage unavailable; migrate/restore before restarting.\n")
     finally:
         if engine is not None:

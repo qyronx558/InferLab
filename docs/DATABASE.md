@@ -134,7 +134,9 @@ Retention follows the architecture:
   checksum reference, remove only expired owned files, and clear the reference
   transactionally with recoverable bookkeeping.
 - Audit events: **90 days** by default; prune using the timestamp index in bounded
-  batches, recording a safe retention event. No automatic pruning runs here.
+  batches, recording a safe retention event. The worker does this at start and daily while
+  idle; `inferlab-ops prune` does it on demand. See the
+  [incident runbook](INCIDENT-RUNBOOK.md#retention).
 - Published snapshots and linked accepted metrics/provenance: retain until a
   deliberate reviewed archive/withdrawal. Foreign keys protect accidental deletion;
   deleting a database row cannot recall public copies.

@@ -215,7 +215,7 @@ export const sessionInfoSchema = z.strictObject({
 
 export type SessionInfo = z.infer<typeof sessionInfoSchema>;
 
-export const workerHeartbeatSchema = z
+export const workerStatusSchema = z
   .strictObject({
     availability: z.enum(['online', 'offline', 'unknown']),
     worker_id: identifier,
@@ -224,6 +224,7 @@ export const workerHeartbeatSchema = z
     mode: z.enum(['idle', 'running']).nullable(),
     active_job_id: identifier.nullable(),
     paused: z.boolean(),
+    pause_reason: z.enum(['operator', 'stop_unconfirmed']).nullable(),
   })
   .superRefine((worker, context) => {
     if (worker.availability === 'unknown') {
@@ -244,12 +245,13 @@ export const workerHeartbeatSchema = z
       });
       return;
     }
+    // Offline is also valid with a recent heartbeat: the worker may have lost its lease.
     const age = Date.parse(worker.observed_at) - Date.parse(worker.last_seen_at);
-    if ((worker.availability === 'online') !== age <= 90_000) {
+    if (worker.availability === 'online' && age > 90_000) {
       context.addIssue({
         code: 'custom',
         path: ['availability'],
-        message: 'Worker availability must follow the 90-second heartbeat threshold.',
+        message: 'Online requires a heartbeat within the 90-second threshold.',
       });
     }
     if (
@@ -274,7 +276,25 @@ export const workerHeartbeatSchema = z
     }
   });
 
-export type WorkerStatus = z.infer<typeof workerHeartbeatSchema>;
+export type WorkerStatus = z.infer<typeof workerStatusSchema>;
+
+export const auditPageSchema = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      id: identifier,
+      recorded_at: dateTime,
+      actor: shortText,
+      action: shortText,
+      outcome: z.enum(['success', 'failure']),
+      subject_type: shortText,
+      subject_id: identifier,
+      reason_code: shortText.nullable(),
+    }),
+  ),
+  next_cursor: identifier.nullable(),
+});
+
+export type AuditPage = z.infer<typeof auditPageSchema>;
 
 export const errorEnvelopeSchema = z.strictObject({
   error: z.strictObject({

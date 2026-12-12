@@ -30,6 +30,7 @@ from inferlab_api.database.models import (
 )
 from inferlab_api.http_contracts import ExperimentResource
 from inferlab_api.lifecycle import check_transition
+from inferlab_api.operations import STOP_UNCONFIRMED, Pruned, prune, system_audit
 from inferlab_api.resources import to_config
 
 from .contracts import (
@@ -144,19 +145,25 @@ class WorkerStore:
         control.worker_id = worker_id
         control.last_heartbeat_at = now
 
-    def presence(self, worker_id: str) -> bool:
+    def presence(self, worker_id: str) -> str | None:
+        """Record a heartbeat and return why the queue is paused, if it is."""
         with self.sessions() as session:
             control, now = self._lock(session)
             self._presence(control, worker_id, now)
-            paused = control.paused
+            reason = (control.pause_reason or STOP_UNCONFIRMED) if control.paused else None
             session.commit()
-            return paused
+            return reason
+
+    def _stop_unconfirmed(self, session: Session, control: WorkerControl, now: datetime) -> None:
+        # Also replaces an operator pause, which the console could otherwise clear.
+        if not control.paused or control.pause_reason != STOP_UNCONFIRMED:
+            system_audit(session, "pause", now, "worker")
+        control.paused, control.pause_reason = True, STOP_UNCONFIRMED
 
     def pause(self) -> None:
         with self.sessions() as session:
-            control, _ = self._lock(session)
-            control.paused = True
-            control.pause_reason = "stop_unconfirmed"
+            control, now = self._lock(session)
+            self._stop_unconfirmed(session, control, now)
             session.commit()
 
     def resume(self, *, stopped: bool) -> None:
@@ -164,10 +171,17 @@ class WorkerStore:
             self.pause()
             return
         with self.sessions() as session:
-            control, _ = self._lock(session)
+            control, now = self._lock(session)
+            if control.paused:
+                system_audit(session, "resume", now, "worker")
             control.paused = False
             control.pause_reason = None
             session.commit()
+
+    def prune(self) -> Pruned:
+        with self.sessions() as session:
+            now = self.now(session)
+        return prune(self.sessions, now)
 
     def claim(self, worker_id: str) -> Lease | None:
         with self.sessions() as session:
@@ -354,7 +368,7 @@ class WorkerStore:
         stopped: bool,
     ) -> None:
         if not stopped:
-            control.paused, control.pause_reason = True, "stop_unconfirmed"
+            self._stop_unconfirmed(session, control, now)
             error = "worker_lost"
         elif job.cancellation_requested:
             error = "cancelled"
@@ -402,7 +416,7 @@ class WorkerStore:
         with self.sessions() as session:
             control, now = self._lock(session)
             if not stopped:
-                control.paused, control.pause_reason = True, "stop_unconfirmed"
+                self._stop_unconfirmed(session, control, now)
             jobs = session.scalars(
                 sa.select(Job).where(
                     Job.active_slot == 1,

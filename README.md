@@ -151,6 +151,10 @@ cancellation, bounded retries and restart recovery. Apply migration `0003` befor
 using the worker. Failure/restart tests use CPU fixtures and spawned Python
 processes, without downloading models or implementing benchmark algorithms.
 
+The [incident runbook](docs/INCIDENT-RUNBOOK.md) covers worker status, the stop switch,
+failed jobs, credential rotation, backup and restore, and removing a compromised tunnel.
+Start with `uv run --locked inferlab-ops status`.
+
 ## Verify
 
 ```powershell

@@ -147,6 +147,9 @@ PostgreSQL reads `db-password` only when its volume is first created. Editing or
 deleting that file later locks the apps out of the existing database, so keep it with
 your backups.
 
+For failed jobs, the stop switch, SQLite backups and compromise, see the
+[incident runbook](INCIDENT-RUNBOOK.md).
+
 ## Troubleshooting
 
 | Symptom | Fix |

@@ -289,6 +289,7 @@ def test_worker_status_uses_durable_heartbeat_without_claiming_execution(
         "mode": None,
         "active_job_id": None,
         "paused": False,
+        "pause_reason": None,
     }
 
     assert api.submit().status_code == 202

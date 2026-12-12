@@ -18,20 +18,25 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
-from .database.models import utc_now
+from . import error_log
+from .database.models import WorkerControl, utc_now
 from .database.session import create_database_engine, session_factory
 from .dependencies import RunnerPort, Settings
 from .errors import APIError
 from .http_contracts import ErrorResponse
 from .middleware import RequestBoundary
 from .resources import router as resources
-from .security import COOKIE, audit
+from .security import COOKIE, DB, audit
 from .security import router as authentication
 
 
 class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     execution: Literal["not_configured"] = "not_configured"
+
+
+class ReadyResponse(BaseModel):
+    status: Literal["ready"] = "ready"
 
 
 def create_app(
@@ -54,6 +59,7 @@ def create_app(
                 owned.dispose()
                 application.state.session_factory = None
 
+    error_log.configure()
     config = settings or Settings.from_environment()
     application = FastAPI(
         title="InferLab local API",
@@ -111,6 +117,8 @@ def create_app(
                 ("/cancel", "cancel"),
                 ("/retry", "retry"),
                 ("/logout", "logout"),
+                ("/pause", "pause"),
+                ("/resume", "resume"),
             ):
                 if request.url.path.endswith(suffix):
                     action = value
@@ -155,17 +163,26 @@ def create_app(
             return error_response(
                 request, 409, "storage_conflict", "Request conflicts with stored evidence."
             )
+        error_log.record("api_storage_error", error, request.state.request_id)
         return error_response(
             request, 503, "storage_unavailable", "Storage is unavailable; retry with the same key."
         )
 
     @application.exception_handler(Exception)
     async def internal_error(request: Request, error: Exception) -> JSONResponse:
+        error_log.record("api_internal_error", error, request.state.request_id)
         return error_response(request, 500, "internal_error", "Unexpected server error.")
 
     @application.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
         return HealthResponse()
+
+    @application.get("/health/ready", response_model=ReadyResponse)
+    def ready(session: DB) -> ReadyResponse:
+        """Readiness: the database answers and its worker migration is applied."""
+        if session.get(WorkerControl, 1) is None:
+            raise APIError(503, "database_not_ready", "Apply database migrations first.")
+        return ReadyResponse()
 
     application.include_router(authentication)
     application.include_router(resources)

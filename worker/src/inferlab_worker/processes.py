@@ -14,6 +14,7 @@ from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+from inferlab_api import error_log
 from inferlab_api.contracts import ExperimentConfig
 
 from .contracts import ExecutionIdentity, Lease, RunBatch, RunnerFailure, RunnerPlugin
@@ -117,7 +118,9 @@ def _execute(
         _write_result(directory, {"error": "out_of_memory"})
     except ValueError:
         _write_result(directory, {"error": "validation_error"})
-    except Exception:
+    except Exception as error:
+        error_log.configure()
+        error_log.record("runner_crashed", error)
         _write_result(directory, {"error": "worker_lost"})
 
 
@@ -131,7 +134,9 @@ def _probe(factory: str, directory: str, execution_lock: str, deadline: float) -
                 and parent.is_alive()
                 and _plugin(factory).stop_and_confirm() is True
             )
-    except Exception:
+    except Exception as error:
+        error_log.configure()
+        error_log.record("stop_probe_failed", error)
         stopped = False
     _write_result(directory, {"stopped": stopped})
 

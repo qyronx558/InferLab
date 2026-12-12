@@ -185,7 +185,9 @@ On an uncertain stop: stop the worker, stop/inspect its dedicated engine process
 fix the plugin's stop verification, and restart with `--resume`. Do not delete
 leases, reset fencing counters, remove lock files or mark jobs complete by hand.
 Stop all workers before database restoration/migrations; never restore over a live
-writer. There is no remote resume/claim/finish endpoint in this stage.
+writer. The admin API can pause, and can resume its own pause, but cannot clear an unconfirmed
+stop, claim or finish work. While paused by the operator the worker stays online and idle;
+after an unconfirmed stop it exits. See the [incident runbook](INCIDENT-RUNBOOK.md).
 
 ## Measurable verification
 
