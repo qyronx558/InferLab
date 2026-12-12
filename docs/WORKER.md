@@ -17,7 +17,7 @@ uv sync --locked
 $env:INFERLAB_DATABASE_URL = 'sqlite:///./.local/inferlab.db'
 uv run --locked alembic upgrade head
 
-# Operator-provisioned files/module; these placeholders are not installed plugins.
+# For the included Ollama runner use the files and factory in BENCHMARK-RUNNER.md.
 $env:INFERLAB_WORKER_POLICY_FILE = 'C:\LOCAL-CONFIG\worker-policy.json'
 $env:INFERLAB_RUNNER_FACTORY = 'owner_inferlab.runner:create_runner'
 # All workers for this GPU share ONE database and BOTH associated lock files.

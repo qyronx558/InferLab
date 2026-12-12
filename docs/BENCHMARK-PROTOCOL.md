@@ -58,7 +58,7 @@ reported beside it. Every raw run is in the JSON file, so you can check the arit
 
 Time to first token as a user sees it, cold starts, several users at once, long prompts, output
 quality, power draw or cost. Prompt-processing speed is deliberately not reported: the prompt is
-tiny and repeated, so the engine may reuse earlier work. The planned full method is in
-[BENCHMARK-RUNNER-DESIGN.md](BENCHMARK-RUNNER-DESIGN.md).
+tiny and repeated, so the engine may reuse earlier work. The [benchmark runner](BENCHMARK-RUNNER.md)
+measures time to first token and cold starts.
 
 The script never saves the generated text, contacts only `127.0.0.1` and never overwrites a file.

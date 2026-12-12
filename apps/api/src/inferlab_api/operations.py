@@ -9,6 +9,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from statistics import median
 from typing import Literal
 
 import sqlalchemy as sa
@@ -16,7 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from .database.coordination import database_now, lock_admission
-from .database.models import AdminSession, AuditEvent, Job, WorkerControl
+from .database.models import AdminSession, AuditEvent, Job, RunMetric, WorkerControl
 from .database.session import create_database_engine, database_url, session_factory
 from .http_contracts import WorkerStatus
 
@@ -207,10 +208,51 @@ def _print_status(sessions: sessionmaker[Session]) -> None:
         print(f"  {count} x {action}: {reason}")
 
 
+def _print_results(sessions: sessionmaker[Session], experiment_id: str) -> None:
+    """Every run of the newest completed job, and the median of the measured ones."""
+    with sessions() as session:
+        job = session.scalars(
+            sa.select(Job)
+            .where(Job.experiment_id == experiment_id, Job.phase == "completed")
+            .order_by(Job.created_at.desc(), Job.id.desc())
+            .limit(1)
+        ).first()
+        if job is None:
+            raise ValueError("No completed job with that experiment ID.")
+        runs = session.scalars(
+            sa.select(RunMetric)
+            .where(RunMetric.job_id == job.id, RunMetric.attempt == job.attempt)
+            .order_by(RunMetric.kind.desc(), RunMetric.repetition)  # Warmups first.
+        ).all()
+
+    def cell(value: float | None) -> str:
+        return f"{value:>12.1f}" if value is not None else f"{'-':>12}"
+
+    print(f"{experiment_id}, {runs[0].condition}, attempt {job.attempt}")
+    print(f"{'run':<12}{'TTFT ms':>12}{'latency ms':>12}{'tokens/s':>12}{'tokens out':>12}")
+    for run in runs:
+        values = (run.ttft_ms, run.request_latency_ms, run.decode_tokens_per_second)
+        print(f"{run.kind} {run.repetition:<3}".ljust(12), end="")
+        print("".join(map(cell, values)) + f"{run.output_tokens or 0:>12}")
+    measured = [run for run in runs if run.kind == "measured"]
+    columns = zip(
+        *((run.ttft_ms, run.request_latency_ms, run.decode_tokens_per_second) for run in measured),
+        strict=True,
+    )
+    medians = [
+        # A median over only some runs would hide that the others have no value.
+        median([value for value in column if value is not None]) if None not in column else None
+        for column in columns
+    ]
+    print(f"{'median':<12}" + "".join(map(cell, medians)) + f"   ({len(measured)} measured runs)")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="InferLab local operator commands")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="show worker, queue and recent failures")
+    results = commands.add_parser("results", help="show the measurements of a finished job")
+    results.add_argument("experiment_id", help="shown under the title in the admin console")
     commands.add_parser("pause", help="stop switch: no new jobs, stop the active one")
     commands.add_parser("resume", help="turn the stop switch off")
     retention = commands.add_parser("prune", help="apply the 90-day audit retention now")
@@ -228,6 +270,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sessions = session_factory(engine)
         if args.command == "status":
             _print_status(sessions)
+        elif args.command == "results":
+            _print_results(sessions, args.experiment_id)
         elif args.command == "prune":
             result = prune(sessions, dry_run=args.dry_run)
             verb = "Would delete" if args.dry_run else "Deleted"

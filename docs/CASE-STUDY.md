@@ -27,8 +27,8 @@ flowchart TB
     C[Admin console, HTTPS] -->|session + CSRF| API[FastAPI]
     API --> DB[(SQLite or PostgreSQL)]
     W[Worker] <-->|lease, heartbeat, results| DB
-    W -->|separate process| R[Runner plugin<br/>not written yet]
-    R --> E[Ollama or llama.cpp] --> GPU[RTX 4060 Laptop, 8 GB]
+    W -->|separate process| R[Runner plugin]
+    R --> E[Ollama] --> GPU[RTX 4060 Laptop, 8 GB]
     DB --> X[Export: validate, strip private data, hash]
   end
   X -->|owner approves the exact hash| GH
@@ -68,7 +68,7 @@ power. Model: stable-code 3B, Q4_0, context 4096. Warm, one request at a time, 2
 | [Run 2](../experiments/baselines/2026-12-12-stable-code-3b-q4_0-run2.json) | 10 | 119.76 | 119.35 to 120.03 | 2154.8 ms |
 
 These are Ollama's own counters, collected by a small AI-written example, not by InferLab's queue
-or a finished benchmark runner. [Repeat them yourself](BENCHMARK-PROTOCOL.md).
+or its benchmark runner. [Repeat them yourself](BENCHMARK-PROTOCOL.md).
 
 What the data shows:
 
@@ -88,6 +88,24 @@ What it does not show: a speedup. Only one configuration was measured, so there 
 compare it with, and nothing here says the model's answers are good. Numbers on the public
 dashboard are synthetic demo data and are unrelated to this table.
 
+### First runs through the queue
+
+The [benchmark runner](BENCHMARK-RUNNER.md) then ran a larger model through the real console, queue
+and worker on the same day: qwen3.5 9B, Q4_K_M, context 2048, 256 output tokens. **The laptop was on
+battery, which limits its GPU to 40 W**, so do not compare this with the table above.
+
+| Condition | Samples | Median time to first token | Median tokens/s | Median request time |
+| --- | --- | --- | --- | --- |
+| [Warm](../experiments/queue-runs/2026-12-12-qwen3.5-9b-q4_k_m-warm-battery.json) | 10, after 2 warmups | 99.1 ms | 33.0 | 7.9 s |
+| [Cold](../experiments/queue-runs/2026-12-12-qwen3.5-9b-q4_k_m-cold-battery.json) | 3 | 10,966.8 ms | 33.4 | 18.8 s |
+
+Loading the model makes the first text about 11 seconds later and does not change generation speed.
+Three cold runs are few, and Windows may have had the model file cached.
+
+The speed first looked wrong, because an earlier check had shown 44 tokens/s. Changing the sampling
+settings made no difference, and the stable-code baseline had dropped too, from 119.8 to 94.6. The
+cause was the power limit. The runner now saves it with every job.
+
 ## Screenshots
 
 | Public comparison (demo data) | Local admin console (real API, empty test database) |
@@ -96,14 +114,16 @@ dashboard are synthetic demo data and are unrelated to this table.
 
 ## Limitations
 
-- **No benchmark runner.** The queue, worker and safety checks are tested with simulated runners;
-  no real model has run through them.
+- The benchmark runner supports Ollama only and measures neither peak memory nor answer quality.
+- No run through the queue has been made on mains power yet.
+- Results are read with a command; the admin console does not show them.
+- With SQLite, the console sometimes answers "database is temporarily busy" while the worker is
+  running. Pressing the button again works.
 - The published-report schema does not accept Q4_0 models, so the baseline above lives in the
   repository, not on the dashboard.
 - One laptop, one GPU and one operator. Heat, power plan and background programs affect results.
 - The lab is available only while the laptop is on. There is no uptime promise and no alerting.
-- Not tested: real laptop sleep during a job, stopping a real GPU engine, and the latest changes in
-  the Docker stack.
+- Not tested: real laptop sleep during a job, and the latest changes in the Docker stack.
 
 ## Cost
 
@@ -140,12 +160,13 @@ Details: [ADR-002](ADR-002-single-admin-auth.md), [ADR-003](ADR-003-cloud-databa
 | Staged prompts in the [rulebook](../InferLab_Production_Prompt_Rulebook.pdf) that directed the work | Prepared for the owner; authorship of the text is not recorded here |
 | React interface, API, worker, database, tests, documentation | AI-generated under the owner's direction |
 | Python metric functions and engine connectors (`packages/inferlab_core`) | AI-generated under the owner's direction |
+| Benchmark runner and its first runs | AI-generated and AI-run on the owner's laptop, at the owner's request |
 | Baseline script and its first run | AI-generated and AI-run on the owner's laptop, at the owner's request |
-| **Owner's own Python algorithms** | **None yet.** The benchmark runner is reserved for the owner |
+| **Owner's own Python algorithms** | **None yet** |
 | Model execution | [Ollama](https://ollama.com), which does the actual inference |
 | Frameworks | React, Vite, Tailwind, shadcn/ui, TanStack Query, Plotly; FastAPI, Pydantic, SQLAlchemy, Alembic, httpx, argon2 |
 
-Update this table when you write the runner, and not before.
+Update this table when the owner writes code, and not before.
 
 ## Similar products
 

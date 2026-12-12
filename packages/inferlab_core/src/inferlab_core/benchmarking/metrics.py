@@ -99,6 +99,22 @@ def end_to_end_output_tps(output_tokens: int, request_latency_ns: int) -> float 
     return output_tokens * _NS_PER_SECOND / request_latency_ns
 
 
+def engine_decode_tps(eval_count: int | None, eval_duration_ns: int | None) -> float | None:
+    """Generation rate from the engine's own token count and duration, in tokens/second.
+
+    Not client-observed: it excludes loading, prompt processing and HTTP delivery.
+    """
+    if eval_count is None or eval_duration_ns is None:
+        return None
+    _require_int(eval_count, "eval_count")
+    _require_int(eval_duration_ns, "eval_duration_ns")
+    if eval_count < 0 or eval_duration_ns < 0:
+        raise ValueError("Engine counters must be nonnegative")
+    if eval_count == 0 or eval_duration_ns == 0:
+        return None
+    return eval_count * _NS_PER_SECOND / eval_duration_ns
+
+
 def estimate_dense_kv_bytes(
     *,
     batch_size: int,

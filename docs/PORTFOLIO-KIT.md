@@ -13,7 +13,7 @@ and the admin console open and signed in. Rehearse the commands.
 | 1:20 | The result | "About 120 tokens per second. The first request, before the model was loaded, once took 47 seconds. Mixing that in would give a meaningless average." |
 | 1:45 | README diagram | "The GPU is never on the internet. The site is static files, so it works with my laptop off." |
 | 2:10 | Admin console, Stop all work | "Jobs are leased. If the laptop sleeps, the old worker can't overwrite newer results. This is the stop switch." |
-| 2:35 | Release checklist | "It isn't version 1.0. The queue is tested with simulated runners, and my own benchmark runner is the next piece. I directed AI tools to build this, and this page shows what is proven and what isn't." |
+| 2:35 | Release checklist | "It isn't version 1.0. Real jobs run through the queue, but no measured report is published yet. I directed AI tools to build this, including the benchmark runner, and this page shows what is proven and what isn't." |
 
 If the live run fails, open the saved file in `experiments/baselines` and say it is a saved run.
 
@@ -29,18 +29,15 @@ True today:
   admin, bounded jobs and no public inference endpoint.
 - Published a reproducible baseline of a 3B model on an RTX 4060 Laptop GPU (about 120 tokens/s
   median, 2 sessions of 10 runs) with raw data and protocol.
+- Directed the design and testing of a GPU benchmark runner measuring time to first token and
+  throughput under separate warm and cold conditions, with verified stop and crash recovery.
 
 Use a bullet only if you can explain it without notes.
 
-Add after you write it yourself, with your own numbers:
-
-- Wrote a Python benchmark runner measuring time to first token and throughput with separate cold
-  and warm protocols.
-
 Do not claim:
 
-- That you wrote the metric functions, worker or interface by hand.
-- Any speedup or "faster than" figure. Only one configuration has been measured.
+- That you wrote the benchmark runner, metric functions, worker or interface by hand.
+- Any speedup or "faster than" figure. No two configurations have been compared.
 - A hosted GPU, round-the-clock availability, production users or an uptime figure.
 - The dashboard's numbers. They are demo data.
 

@@ -123,9 +123,9 @@ dependencies can also be overridden using FastAPI's dependency overrides.
 `resolve(config)` returns validated pinned provenance and narrower device limits.
 It must be a local admission operation, not inference or a model download. Approved
 snapshots can remain available while the worker is offline, allowing durable queueing.
-The default port returns 503 for new submissions/registry access. Wire the owner's
-admission provider into an operator-owned factory and run `uvicorn module:factory
---factory` when available; no demo runner is installed in production.
+The default port returns 503 for new submissions/registry access. Set
+`INFERLAB_ADMISSION_FILE` to the `admission.json` written by `inferlab-runner-setup`, or
+wire your own provider into a factory and run `uvicorn module:factory --factory`.
 
 The schema-only dashboard catalog at `contracts/openapi.json` remains unchanged.
 The running app's `/openapi.json` documents actual routes and cookie authentication;

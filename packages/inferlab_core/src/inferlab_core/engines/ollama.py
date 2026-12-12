@@ -56,8 +56,7 @@ class OllamaEngine(LocalHTTPTransport):
     ) -> None:
         super().__init__(base_url, timeout=timeout, client=client)
 
-    @staticmethod
-    def _payload(request: GenerationRequest, *, stream: bool) -> dict[str, object]:
+    def _payload(self, request: GenerationRequest, *, stream: bool) -> dict[str, object]:
         return {
             "model": request.model,
             "prompt": request.prompt,
@@ -72,7 +71,6 @@ class OllamaEngine(LocalHTTPTransport):
         result = _generation(data)
         if not result.done:
             raise EngineResponseError("Nonstream response was not complete")
-        # TODO(owner): record benchmark timestamps and calculate metrics outside this adapter.
         return result
 
     async def stream_generate(
@@ -91,7 +89,6 @@ class OllamaEngine(LocalHTTPTransport):
                     if not line.strip():
                         continue
                     result = _generation(parse_json(line))
-                    # TODO(owner): observe content events; chunks are not token timestamps.
                     yield result
                     if result.done:
                         return

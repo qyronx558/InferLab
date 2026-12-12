@@ -95,8 +95,8 @@ uv run --locked pytest tests/test_database.py
 
 The default file is `.local/inferlab.db`. See [DATABASE.md](DATABASE.md) for
 `INFERLAB_DATABASE_URL`, PostgreSQL, typed units, privacy and retention. Raw prompts
-and bulky traces are not database fields. The worker supervises an injected
-owner-authored benchmark plugin; no default benchmark runner is installed.
+and bulky traces are not database fields. The worker supervises the
+benchmark plugin you configure, such as the [Ollama runner](BENCHMARK-RUNNER.md).
 
 ## Publish static snapshots
 

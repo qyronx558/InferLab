@@ -6,8 +6,8 @@ Pick the level you need. Each one works without the next.
 | --- | --- | --- | --- |
 | 1. Browse | The public site | A browser | Yes, with demo data |
 | 2. Measure | A real speed number for your GPU | uv, Ollama | Yes |
-| 3. Operate | Admin console, stop switch, activity log | Docker Desktop | Yes, but it cannot run jobs yet |
-| 4. Benchmark | Jobs that run through the queue | Your own runner code | **No: you write this** |
+| 3. Operate | Admin console, stop switch, activity log | Docker Desktop | Yes |
+| 4. Benchmark | Jobs that run through the queue | Level 3, Ollama, an NVIDIA GPU | Yes; tested without Docker |
 | 5. Publish | Your results on the public site | GitHub, Cloudflare | Yes, with a reviewed JSON file |
 
 ## 1. Browse
@@ -44,22 +44,47 @@ docker compose up --detach --wait
 New experiments are refused with "No operator runner is configured" until level 4 is done.
 Problems: [local runbook](LOCAL-RUNBOOK.md#troubleshooting).
 
-## 4. Add your own benchmark runner
+## 4. Run benchmarks through the queue
 
-This is the part the project leaves for you, and the part worth explaining in an interview.
+You need level 3 running, Ollama running, and a `Q4_K_M`, `Q5_K_M`, `Q8_0` or 16-bit model that fits
+your GPU. **Plug the laptop in**: on battery the GPU is much slower.
 
-1. Read [BENCHMARK-RUNNER-DESIGN.md](BENCHMARK-RUNNER-DESIGN.md), then
-   [METRICS.md](METRICS.md).
-2. Start outside the queue: stream one request through `OllamaEngine`, note the time before
-   sending, at the first text and at the end, and compute time to first token with `ttft_ms`.
-3. Add warmups and repetitions. Compare your speed with the baseline from level 2; a large gap
-   means a bug in one of them.
-4. Wrap it in the plugin interface in [WORKER.md](WORKER.md#runner-plugin-boundary), including a
-   real check that the engine has stopped.
-5. Supply the approved model list and provenance to the API, as described in [API.md](API.md).
-6. Queue a short experiment, start the worker, and watch it in the console.
+**Once**, approve a model you already have (`ollama list`) and restart the API:
 
-Keep your own commits for this separate, so your authorship is visible in the history.
+```powershell
+uv sync --locked
+uv run --locked inferlab-runner-setup --model qwen3.5:9b --output .local\docker\runner
+Add-Content .env 'INFERLAB_ADMISSION_FILE=/etc/inferlab/runner/admission.json' -Encoding ascii
+docker compose build; docker compose up --detach --wait
+```
+
+**Each time**, start the worker in its own window and leave it open. Ctrl+C stops it:
+
+```powershell
+$password = (Get-Content .local\docker\secrets\db-password -Raw).Trim()
+$env:INFERLAB_DATABASE_URL = "postgresql+psycopg://inferlab:$password@127.0.0.1:55432/inferlab"
+$env:INFERLAB_WORKER_POLICY_FILE = '.local\docker\runner\policy.json'
+$env:INFERLAB_RUNNER_FACTORY = 'inferlab_worker.ollama_runner:create_runner'
+uv run --locked inferlab-worker
+```
+
+1. In the console choose **New experiment**. A good first one: context 2048, input 64, output 256,
+   temperature 0, top-p 1, seed 42, 2 warmups, 10 repetitions, timeout 900.
+2. Choose **Queue experiment** and watch it go from queued to completed.
+3. Read the numbers in a second window, with the same `INFERLAB_DATABASE_URL`. The ID is under the
+   title in the console:
+
+```powershell
+uv run --locked inferlab-ops results exp-your-id
+```
+
+After updating Ollama, the model or the GPU driver, jobs fail with `validation_error` on purpose. Run
+the setup command again, then restart the API (`docker compose restart api`) and the worker.
+
+If a job fails with `engine_unavailable`, Ollama is not running or another model is loaded. Check with
+`ollama ps`, and free the GPU with `ollama stop <model>`.
+
+What is measured, and how: [BENCHMARK-RUNNER.md](BENCHMARK-RUNNER.md).
 
 ## 5. Publish a result
 
@@ -77,6 +102,7 @@ public as soon as you push. See [PRIVATE-CONNECTIVITY.md](PRIVATE-CONNECTIVITY.m
 | Need | Command |
 | --- | --- |
 | What is happening? | `uv run --locked inferlab-ops status` |
+| Read a finished benchmark | `uv run --locked inferlab-ops results exp-your-id` |
 | Stop everything | `uv run --locked inferlab-ops pause` |
 | Back up | `uv run --locked inferlab-ops backup C:\LOCAL-BACKUP\name.db` (SQLite) |
 | Something broke | [Incident runbook](INCIDENT-RUNBOOK.md) |
