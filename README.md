@@ -133,6 +133,10 @@ publication boundary.
 rejects unsafe output. The [deployment guide](docs/DEPLOYMENT.md) has the exact
 Cloudflare Pages free-tier settings, smoke test and rollback steps.
 
+No cloud database or tunnel is used; [ADR-003](docs/ADR-003-cloud-database.md) explains
+why. Reviewed results leave the laptop only through the outbound
+[private publish process](docs/PRIVATE-CONNECTIVITY.md).
+
 The [API guide](docs/API.md) documents published-only public reads and authenticated
 experiment CRUD, rename/archive, cancel/retry, worker heartbeat, pagination,
 idempotency and errors. Admin mutations require locally trusted HTTPS, a provisioned

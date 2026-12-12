@@ -13,6 +13,8 @@ package-lock.json
 uv.lock
 contracts/openapi.json
 contracts/fixtures/
+# Published snapshots are checksummed; reformatting would invalidate them.
+apps/web/public/data/v1/
 apps/web/src/api/generated.ts
 apps/web/src/api/fixtures.generated.ts
 benchmark_artifacts/
