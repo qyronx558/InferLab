@@ -18,6 +18,8 @@ apps/web/public/data/v1/
 apps/web/src/api/generated.ts
 apps/web/src/api/fixtures.generated.ts
 benchmark_artifacts/
+# Recorded evidence stays exactly as written.
+experiments/baselines/
 models/
 # Python uses Ruff; retain the reviewed product specifications as authored.
 *.py

@@ -1,0 +1,187 @@
+{
+  "schema": "inferlab-example-baseline-1",
+  "source": "Counters reported by Ollama. No client timing, TTFT or quality check.",
+  "recorded_at": "2026-12-12T13:12:11+00:00",
+  "note": "Laptop on mains power, Windows Balanced plan, desktop in use, Steam open but idle",
+  "model": {
+    "name": "stable-code:3b-code-q4_0",
+    "digest": "e6b8d206c6681d122320b499f781a5a662b2b6eb8bf84b1dc8b60b99d1499b40"
+  },
+  "prompt_sha256": "61d2adbde9a8b1a9397deaf84424e242fc7b08809e47de6695474321ab05d645",
+  "options": {
+    "num_ctx": 4096,
+    "num_predict": 256,
+    "temperature": 0,
+    "seed": 42
+  },
+  "environment": {
+    "ollama": "0.40.22",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "driver": "610.91",
+      "memory": "8188 MiB"
+    },
+    "os": "Windows-11-10.0.26300-SP0",
+    "model_bytes": 2944170720,
+    "model_bytes_on_gpu": 2944170720
+  },
+  "summary": {
+    "samples": 10,
+    "decode_tokens_per_second": {
+      "median": 119.92,
+      "min": 119.44,
+      "max": 120.09
+    },
+    "median_total_duration_ms": 2151.8,
+    "output_tokens": [
+      256
+    ],
+    "distinct_outputs": 1
+  },
+  "runs": [
+    {
+      "kind": "warmup",
+      "index": 0,
+      "done_reason": "length",
+      "total_duration_ns": 47470055900,
+      "load_duration_ns": 30421768200,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 14896266000,
+      "eval_count": 256,
+      "eval_duration_ns": 2144239999,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "warmup",
+      "index": 1,
+      "done_reason": "length",
+      "total_duration_ns": 2170539600,
+      "load_duration_ns": 4643700,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11396000,
+      "eval_count": 256,
+      "eval_duration_ns": 2129466000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 0,
+      "done_reason": "length",
+      "total_duration_ns": 2150431700,
+      "load_duration_ns": 4239400,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 12251000,
+      "eval_count": 256,
+      "eval_duration_ns": 2132282000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 1,
+      "done_reason": "length",
+      "total_duration_ns": 2148550900,
+      "load_duration_ns": 2688700,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11458000,
+      "eval_count": 256,
+      "eval_duration_ns": 2132292000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 2,
+      "done_reason": "length",
+      "total_duration_ns": 2157121000,
+      "load_duration_ns": 3714200,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 12530000,
+      "eval_count": 256,
+      "eval_duration_ns": 2138792000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 3,
+      "done_reason": "length",
+      "total_duration_ns": 2155254500,
+      "load_duration_ns": 3733000,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11047000,
+      "eval_count": 256,
+      "eval_duration_ns": 2138764000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 4,
+      "done_reason": "length",
+      "total_duration_ns": 2147859300,
+      "load_duration_ns": 3796700,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 10516000,
+      "eval_count": 256,
+      "eval_duration_ns": 2131681999,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 5,
+      "done_reason": "length",
+      "total_duration_ns": 2151239200,
+      "load_duration_ns": 2674100,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11141000,
+      "eval_count": 256,
+      "eval_duration_ns": 2135603000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 6,
+      "done_reason": "length",
+      "total_duration_ns": 2150912500,
+      "load_duration_ns": 4272000,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11092000,
+      "eval_count": 256,
+      "eval_duration_ns": 2133803000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 7,
+      "done_reason": "length",
+      "total_duration_ns": 2152861300,
+      "load_duration_ns": 4783000,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11676000,
+      "eval_count": 256,
+      "eval_duration_ns": 2134664000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 8,
+      "done_reason": "length",
+      "total_duration_ns": 2159522200,
+      "load_duration_ns": 3171100,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11184000,
+      "eval_count": 256,
+      "eval_duration_ns": 2143252000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    },
+    {
+      "kind": "measured",
+      "index": 9,
+      "done_reason": "length",
+      "total_duration_ns": 2152451500,
+      "load_duration_ns": 4221800,
+      "prompt_eval_count": 27,
+      "prompt_eval_duration_ns": 11608000,
+      "eval_count": 256,
+      "eval_duration_ns": 2134827000,
+      "output_sha256": "574865863565a68d86cd76777807765532f67a3f0f49756a5a82006ab67b9e49"
+    }
+  ]
+}

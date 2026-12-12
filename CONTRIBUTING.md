@@ -1,6 +1,6 @@
 # Contributing to InferLab
 
-Use the [setup instructions](README.md) and work on a focused branch from updated
+Use the [setup instructions](docs/DEVELOPMENT.md) and work on a focused branch from updated
 `main`. Keep each change small enough to review and leave unrelated files alone.
 The [production rulebook](InferLab_Production_Prompt_Rulebook.pdf) defines the
 learning boundary and delivery sequence.
