@@ -1,0 +1,18 @@
+# Cloudflare Pages response headers. Matching rules are combined, so never set the
+# same header in two overlapping rules. HTML, the manifest and everything not listed
+# keep the Pages default: "public, max-age=0, must-revalidate" with an ETag.
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+  Strict-Transport-Security: max-age=31536000
+
+# Only names that contain a content hash may be cached forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/v1/reports/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/v1/models.*
+  Cache-Control: public, max-age=31536000, immutable
+/data/v1/methodology.*
+  Cache-Control: public, max-age=31536000, immutable

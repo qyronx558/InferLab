@@ -12,6 +12,7 @@
   "scripts": {
     "dev:web": "npm run dev --workspace @inferlab/web",
     "build": "npm run build --workspace @inferlab/web",
+    "build:pages": "npm run build:pages --workspace @inferlab/web",
     "preview:web": "npm run preview --workspace @inferlab/web",
     "lint": "npm run lint --workspace @inferlab/web",
     "typecheck": "npm run typecheck --workspace @inferlab/web",

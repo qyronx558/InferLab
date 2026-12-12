@@ -10,10 +10,14 @@ import { Models } from '@/pages/Models';
 import { Reports } from '@/pages/Reports';
 import { Methodology } from '@/pages/Methodology';
 import { NotFound } from '@/pages/NotFound';
+import { AdminIsLocal } from '@/pages/AdminIsLocal';
 import { MockQueryProvider } from '@/api/MockQueryProvider';
 import { Skeleton } from '@/components/Skeleton';
 
-const AdminSection = lazy(() => import('@/admin/AdminSection'));
+// Replaced at build time by `vite build --mode pages`, which drops the admin chunk and
+// the local API address from the public bundle.
+const PUBLIC_SITE = import.meta.env.MODE === 'pages';
+const AdminSection = PUBLIC_SITE ? null : lazy(() => import('@/admin/AdminSection'));
 
 export function AppRoutes() {
   return (
@@ -81,23 +85,26 @@ export function AppRoutes() {
             </PreviewState>
           }
         />
+        {PUBLIC_SITE && <Route path="admin/*" element={<AdminIsLocal />} />}
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      <Route
-        path="admin/*"
-        element={
-          <Suspense
-            fallback={
-              <div className="admin-main">
-                <Skeleton label="Loading admin console" />
-              </div>
-            }
-          >
-            <AdminSection />
-          </Suspense>
-        }
-      />
+      {AdminSection && (
+        <Route
+          path="admin/*"
+          element={
+            <Suspense
+              fallback={
+                <div className="admin-main">
+                  <Skeleton label="Loading admin console" />
+                </div>
+              }
+            >
+              <AdminSection />
+            </Suspense>
+          }
+        />
+      )}
     </Routes>
   );
 }
