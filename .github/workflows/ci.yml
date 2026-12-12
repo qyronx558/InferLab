@@ -52,6 +52,7 @@ jobs:
           npm run format:check
           npm run lint
           npm run build
+          npm run build:pages
       - name: Run frontend CPU unit tests
         run: npm test
       - name: Check Python lint, formatting and types

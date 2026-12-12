@@ -291,6 +291,9 @@ export class SnapshotError extends Error {
   }
 }
 
+// Empty means same origin, the default. Manifest paths stay relative and validated.
+const SNAPSHOT_BASE = import.meta.env.VITE_SNAPSHOT_BASE_URL ?? '';
+
 function parseSchema<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
   const result = schema.safeParse(value);
   if (!result.success) {
@@ -314,7 +317,7 @@ async function fetchAsset<T>(
   label: string,
   signal?: AbortSignal,
 ): Promise<T> {
-  const response = await fetchImpl(reference.path, {
+  const response = await fetchImpl(`${SNAPSHOT_BASE}${reference.path}`, {
     cache: 'force-cache',
     headers: { Accept: 'application/json' },
     ...(signal ? { signal } : {}),
@@ -384,7 +387,7 @@ export async function loadPublishedSnapshot(
   fetchImpl: typeof fetch = fetch,
   signal?: AbortSignal,
 ): Promise<SnapshotBundle | null> {
-  const response = await fetchImpl('/data/v1/manifest.json', {
+  const response = await fetchImpl(`${SNAPSHOT_BASE}/data/v1/manifest.json`, {
     cache: 'no-cache',
     headers: { Accept: 'application/json' },
     ...(signal ? { signal } : {}),

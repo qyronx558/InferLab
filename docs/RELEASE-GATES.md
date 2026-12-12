@@ -43,6 +43,10 @@ The Docker stack is an optional local check, not part of hosted CI. Run
 migration, HTTPS login, outage recovery, graceful shutdown and persistence. See the
 [local runbook](LOCAL-RUNBOOK.md).
 
+The public site is checked by `npm run build:pages` in CI and by
+`apps/web/e2e/public-site.spec.ts` against a deployed URL. See
+[DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Security and privacy checklist
 
 - [ ] No wildcard credentialed CORS, non-loopback Host or plain-HTTP admin mutation accepted.

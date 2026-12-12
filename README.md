@@ -127,6 +127,12 @@ only after validation succeeds. See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for 
 public contract and [DEFINITION-OF-DONE.md](docs/DEFINITION-OF-DONE.md) for the
 publication boundary.
 
+## Deploy the public site
+
+`npm.cmd run build:pages` builds the read-only site without the admin console and
+rejects unsafe output. The [deployment guide](docs/DEPLOYMENT.md) has the exact
+Cloudflare Pages free-tier settings, smoke test and rollback steps.
+
 The [API guide](docs/API.md) documents published-only public reads and authenticated
 experiment CRUD, rename/archive, cancel/retry, worker heartbeat, pagination,
 idempotency and errors. Admin mutations require locally trusted HTTPS, a provisioned
