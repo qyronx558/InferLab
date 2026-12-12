@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
+from . import operations
 from .contracts import (
     PHASE_STATES,
     ExperimentConfig,
@@ -17,7 +18,6 @@ from .contracts import (
     Identifier,
     JobPhase,
     Registry,
-    WorkerHeartbeat,
     _validate_provenance,
     validate_submission,
 )
@@ -27,16 +27,18 @@ from .contracts import (
 )
 from .database.models import (
     APIRequest,
+    AuditEvent,
     Experiment,
     ExperimentMetadata,
     Job,
     ModelRegistry,
     PublishedReport,
-    WorkerControl,
 )
 from .dependencies import RunnerPort, get_runner
 from .errors import APIError
 from .http_contracts import (
+    AuditEntry,
+    AuditPage,
     EmptyRequest,
     ExperimentPage,
     ExperimentResource,
@@ -45,8 +47,10 @@ from .http_contracts import (
     RenameRequest,
     ReportPage,
     VersionRequest,
+    WorkerStatus,
 )
 from .lifecycle import check_transition
+from .operations import worker_status
 from .security import DB, Admin, Clock, Mutation, audit
 
 router = APIRouter(prefix="/api/v1")
@@ -164,39 +168,67 @@ def registry(identity: Admin, runner: Runner) -> Registry:
     return runner.registry()
 
 
-@router.get("/worker", response_model=WorkerHeartbeat, tags=["admin"])
-def worker_status(identity: Admin, session: DB, now: Clock) -> WorkerHeartbeat:
-    """Report the last durable heartbeat without claiming a live execution."""
-    control = session.get(WorkerControl, 1)
-    active = session.scalars(sa.select(Job).where(Job.active_slot == 1).limit(1)).first()
-    last_seen = control.last_heartbeat_at if control is not None else None
-    worker_id = (control.worker_id if control is not None else None) or "unknown"
-    paused = bool(control.paused) if control is not None else False
-    if last_seen is None:
-        return WorkerHeartbeat(
-            availability="unknown",
-            worker_id=worker_id,
-            observed_at=now,
-            last_seen_at=None,
-            mode=None,
-            active_job_id=None,
-            paused=paused,
-        )
+@router.get("/worker", response_model=WorkerStatus, tags=["admin"])
+def get_worker_status(identity: Admin, session: DB, now: Clock) -> WorkerStatus:
+    return worker_status(session, now)
 
-    online = (now - last_seen).total_seconds() <= 90
-    mode: Literal["idle", "running"] | None = None
-    active_job_id: str | None = None
-    if online:
-        mode = "running" if active is not None else "idle"
-        active_job_id = active.id if active is not None else None
-    return WorkerHeartbeat(
-        availability="online" if online else "offline",
-        worker_id=worker_id,
-        observed_at=now,
-        last_seen_at=last_seen,
-        mode=mode,
-        active_job_id=active_job_id,
-        paused=paused,
+
+@router.post("/worker/pause", response_model=WorkerStatus, tags=["admin"])
+def pause_worker(identity: Mutation, session: DB, now: Clock) -> WorkerStatus:
+    """Manual stop switch. Naturally idempotent, so no Idempotency-Key is needed."""
+    if operations.pause(session):
+        audit(session, "pause", "admin")
+    session.commit()
+    return worker_status(session, now)
+
+
+@router.post("/worker/resume", response_model=WorkerStatus, tags=["admin"])
+def resume_worker(identity: Mutation, session: DB, now: Clock) -> WorkerStatus:
+    try:
+        if operations.resume(session):
+            audit(session, "resume", "admin")
+    except operations.ResumeRefused:
+        raise APIError(
+            409,
+            "stop_unconfirmed",
+            "Confirm the engine stopped, then use inferlab-worker --resume.",
+        ) from None
+    session.commit()
+    return worker_status(session, now)
+
+
+@router.get("/audit", response_model=AuditPage, tags=["admin"])
+def list_audit(
+    identity: Admin,
+    session: DB,
+    limit: Limit = 20,
+    cursor: Cursor = None,
+    outcome: Annotated[Literal["success", "failure"] | None, Query()] = None,
+) -> AuditPage:
+    query = (
+        sa.select(AuditEvent)
+        .order_by(AuditEvent.recorded_at.desc(), AuditEvent.id.desc())
+        .limit(limit + 1)
+    )
+    if outcome is not None:
+        query = query.where(AuditEvent.outcome == outcome)
+    if cursor is not None:
+        last = session.get(AuditEvent, cursor)
+        if last is None:
+            raise APIError(404, "not_found", "Audit cursor no longer exists; reload the list.")
+        query = query.where(
+            sa.or_(
+                AuditEvent.recorded_at < last.recorded_at,
+                sa.and_(AuditEvent.recorded_at == last.recorded_at, AuditEvent.id < last.id),
+            )
+        )
+    rows = session.scalars(query).all()
+    return AuditPage(
+        items=[
+            AuditEntry.model_validate({f: getattr(row, f) for f in AuditEntry.model_fields})
+            for row in rows[:limit]
+        ],
+        next_cursor=rows[limit - 1].id if len(rows) > limit else None,
     )
 
 

@@ -13,6 +13,7 @@ import { useAuth } from './useAuth';
 export const liveKeys = {
   registry: ['live', 'registry'] as const,
   worker: ['live', 'worker'] as const,
+  audit: ['live', 'audit'] as const,
   experiments: ['live', 'experiments'] as const,
   experiment: (id: string) => ['live', 'experiments', id] as const,
 };
@@ -34,6 +35,7 @@ export function workerQueryOptions() {
     queryKey: liveKeys.worker,
     queryFn: ({ signal }) => apiClient.getWorker(signal),
     refetchInterval: 10_000,
+    refetchOnWindowFocus: true, // Polling stops while the tab is hidden or asleep.
   });
 }
 
@@ -65,6 +67,33 @@ export function useRegistryQuery() {
 
 export function useWorkerQuery() {
   return useQuery(workerQueryOptions());
+}
+
+export function useWorkerSwitch() {
+  const session = useMutationSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: 'pause' | 'resume') =>
+      action === 'pause'
+        ? apiClient.pauseWorker(session.csrf_token)
+        : apiClient.resumeWorker(session.csrf_token),
+    onSuccess: async (status) => {
+      // A poll already in flight may carry the state from before the switch.
+      await queryClient.cancelQueries({ queryKey: liveKeys.worker });
+      queryClient.setQueryData(liveKeys.worker, status);
+      void queryClient.invalidateQueries({ queryKey: liveKeys.audit });
+    },
+  });
+}
+
+export function useAuditQuery(failuresOnly: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...liveKeys.audit, failuresOnly],
+    queryFn: ({ pageParam, signal }) =>
+      apiClient.listAudit({ cursor: pageParam, failuresOnly }, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.next_cursor,
+  });
 }
 
 export function useExperimentsQuery() {

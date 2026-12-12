@@ -491,8 +491,9 @@ class WorkerHeartbeat(Contract):
         if self.last_seen_at is None:
             raise ValueError("Known worker availability needs a last-seen time")
         age_seconds = (self.observed_at - self.last_seen_at).total_seconds()
-        if (self.availability == "online") != (age_seconds <= 90):
-            raise ValueError("Availability must follow the 90-second heartbeat threshold")
+        # Offline is also valid with a recent heartbeat: the worker may have lost its lease.
+        if self.availability == "online" and age_seconds > 90:
+            raise ValueError("Online requires a heartbeat within the 90-second threshold")
         if self.availability == "offline":
             if self.mode is not None or self.active_job_id is not None:
                 raise ValueError("Offline worker must not imply a live job")

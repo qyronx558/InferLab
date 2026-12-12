@@ -56,6 +56,12 @@ export function AdminShell() {
             <Plus size={14} aria-hidden="true" />
             New experiment
           </NavLink>
+          <NavLink
+            to="/admin/activity"
+            className={({ isActive }) => cn('admin-nav-link', isActive && 'active')}
+          >
+            Activity
+          </NavLink>
         </nav>
         <div className="admin-header-actions">
           <Link to="/" className="admin-public-link">

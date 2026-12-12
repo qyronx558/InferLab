@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 inferlab-publish = "inferlab_api.publish:main"
+inferlab-ops = "inferlab_api.operations:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/inferlab_api"]

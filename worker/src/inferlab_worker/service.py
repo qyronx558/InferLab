@@ -7,10 +7,15 @@ from threading import Event
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from inferlab_api import error_log
+from inferlab_api.operations import OPERATOR
+
 from .contracts import CompletionConflict, Lease, LeaseLost, RunnerFailure
 from .locking import GPULock, WorkerAlreadyRunning
 from .processes import Backend, Execution
 from .store import HEARTBEAT_SECONDS, WorkerStore
+
+PRUNE_SECONDS = 24 * 60 * 60
 
 
 class Worker:
@@ -57,9 +62,17 @@ class Worker:
                 return  # Persisted pause; operator intervention is required.
             if resume:
                 self.store.resume(stopped=True)
+            prune_at = self.monotonic()
             while not stop.is_set():
-                if self.store.presence(self.worker_id):
-                    return  # A verified stop does not implicitly undo an operator pause.
+                reason = self.store.presence(self.worker_id)
+                if self.monotonic() >= prune_at:
+                    self.store.prune()  # Only while idle: never between a job's heartbeats.
+                    prune_at = self.monotonic() + PRUNE_SECONDS
+                if reason == OPERATOR and not once:
+                    self.wait(stop, 5)  # Stay online so the console can resume the queue.
+                    continue
+                if reason is not None:
+                    return  # A verified stop does not implicitly undo a pause.
                 self.store.reconcile(stopped=True)
                 lease = self.store.claim(self.worker_id)
                 if lease is not None:
@@ -115,7 +128,8 @@ class Worker:
             error = "validation_error"
         except OSError:
             error = "worker_lost"
-        except SQLAlchemyError:
+        except SQLAlchemyError as failure:
+            error_log.record("worker_storage_error", failure, lease.job_id)
             # No success is inferred from unavailable storage. Startup recovery
             # must inspect the still-active lease before any later execution.
             if execution is not None:

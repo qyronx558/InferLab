@@ -70,13 +70,14 @@ Prefix `/api/v1`; every route below requires the single-admin session except exp
 | DELETE `/experiments/{id}` | Archive private metadata with expected version; preserve evidence, idempotency tombstones and published snapshots. Active jobs must acknowledge cancellation first. |
 | POST `/experiments/{id}/cancel` | Idempotent cancellation request; queued jobs cancel immediately, active jobs acknowledge after stopping. Completed jobs return conflict. |
 | POST `/experiments/{id}/retry` | Explicit retry of failed/cancelled experiment creates a linked new job; enforces limits and idempotency. |
-| GET `/worker` | Read-only availability, last heartbeat, active job and stop-switch state. No heartbeat is `unknown`; a heartbeat within 90 seconds is `online`; offline/unknown never claims live execution. |
-| POST `/worker/pause` | Stop new claims and request cancellation of active work. Resume requires explicit admin action via `POST /worker/resume`. |
+| GET `/worker` | Read-only availability, last heartbeat, active job and stop-switch state. No heartbeat is `unknown`; a heartbeat within 90 seconds with no expired active lease is `online`; offline/unknown never claims live execution. |
+| POST `/worker/pause` | Stop new claims and request cancellation of active work. Resume requires explicit admin action via `POST /worker/resume`, which cannot clear an unconfirmed engine stop. |
+| GET `/audit?cursor=&limit=&outcome=` | Audit events, newest first. |
 | POST `/publications/preview` | Validate completed experiment IDs and generate exact sanitized staged release; no deployment. |
 | POST `/publications` | Approve a preview hash and record immutable export/audit entry; returns staged release, not a claim that it is publicly deployed. |
 | GET `/publications/{id}` | Export validation, approval and separately recorded deployment outcome. |
 
-Deployment/withdrawal is an explicit admin-operated release step using a scoped deployment credential kept outside the browser and repository. MVP has no public publishing webhook. Worker pause/resume and publication routes remain future work. Worker operations (claim, start, renew, finish, fail, acknowledge cancellation) are internal application/database contracts, not admin-accessible arbitrary job-state setters.
+Deployment/withdrawal is an explicit admin-operated release step using a scoped deployment credential kept outside the browser and repository. MVP has no public publishing webhook. Publication routes remain future work. Worker operations (claim, start, renew, finish, fail, acknowledge cancellation) are internal application/database contracts, not admin-accessible arbitrary job-state setters.
 
 Errors: 401 missing/expired auth, 403 authorization/origin/CSRF failure, 404 missing resource, 409 state/idempotency conflict, 413 oversized body, 422 invalid config, 429 limit exceeded, 503 unavailable. Responses carry safe error codes and request IDs, never traces/secrets. Mutations use idempotency keys; repeating a key with the same body returns the original outcome, different body returns 409. No automatic client retries of submissions with a new key.
 

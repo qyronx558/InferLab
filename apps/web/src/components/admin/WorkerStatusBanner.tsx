@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleHelp, LoaderCircle, PauseCircle } from 'lucide-react';
-import { friendlyApiMessage } from '@/api/client';
-import { useWorkerQuery } from '@/admin/queries';
+import { friendlyApiMessage, type WorkerStatus } from '@/api/client';
+import { useWorkerQuery, useWorkerSwitch } from '@/admin/queries';
 import { formatDateTime } from '@/admin/format';
 import { Button } from '@/components/ui/button';
 
@@ -19,7 +19,8 @@ export function WorkerStatusBanner() {
     );
   }
 
-  if (worker.error && !worker.data) {
+  // Even with an earlier answer in cache: an old "online" is not evidence of anything now.
+  if (worker.error) {
     return (
       <div className="worker-banner worker-banner-warning" role="status">
         <CircleAlert size={18} aria-hidden="true" />
@@ -35,62 +36,78 @@ export function WorkerStatusBanner() {
   }
 
   if (!worker.data) return null;
-  const status = worker.data;
+  return <Reported status={worker.data} />;
+}
 
-  if (status.paused) {
-    return (
-      <div className="worker-banner worker-banner-warning" role="status">
-        <PauseCircle size={18} aria-hidden="true" />
-        <div>
-          <p className="font-medium">Worker paused</p>
-          <p>
-            New jobs will not start until an operator resumes the queue. Last heartbeat:{' '}
-            {formatDateTime(status.last_seen_at)}.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (status.availability === 'unknown') {
-    return (
-      <div className="worker-banner worker-banner-warning" role="status">
-        <CircleHelp size={18} aria-hidden="true" />
-        <div>
-          <p className="font-medium">Worker has not reported a heartbeat</p>
-          <p>Submissions may queue, but no start time is guaranteed until a worker connects.</p>
-        </div>
-      </div>
-    );
-  }
-
+function describe(status: WorkerStatus) {
+  const seen = formatDateTime(status.last_seen_at);
+  const paused =
+    status.pause_reason === 'operator'
+      ? 'The stop switch is on: no new jobs start until you resume.'
+      : 'The engine stop was never confirmed. Stop the engine, then start the worker with --resume.';
   if (status.availability === 'offline') {
-    return (
-      <div className="worker-banner worker-banner-offline" role="status">
-        <CircleAlert size={18} aria-hidden="true" />
-        <div>
-          <p className="font-medium">Worker offline</p>
-          <p>
-            Last heartbeat {formatDateTime(status.last_seen_at)}. Queued jobs will wait; offline
-            does not mean a job failed.
-          </p>
-        </div>
-      </div>
-    );
+    return {
+      tone: 'offline',
+      Icon: CircleAlert,
+      title: status.paused ? 'Worker offline and paused' : 'Worker offline',
+      detail: `Last heartbeat ${seen}. ${
+        status.paused
+          ? paused
+          : 'Queued jobs will wait. An interrupted job is recovered when the worker starts again.'
+      }`,
+    };
   }
+  if (status.paused) {
+    return {
+      tone: 'warning',
+      Icon: PauseCircle,
+      title: 'Worker paused',
+      detail: `${paused} Last heartbeat: ${seen}.`,
+    };
+  }
+  if (status.availability === 'unknown') {
+    return {
+      tone: 'warning',
+      Icon: CircleHelp,
+      title: 'Worker has not reported a heartbeat',
+      detail: 'Submissions may queue, but no start time is guaranteed until a worker connects.',
+    };
+  }
+  return {
+    tone: 'online',
+    Icon: CircleCheck,
+    title: `Worker online, ${status.mode === 'running' ? 'running a job' : 'idle'}`,
+    detail: `Last heartbeat ${seen}${
+      status.active_job_id ? ` · Active job ${status.active_job_id}` : ''
+    }.`,
+  };
+}
+
+function Reported({ status }: { status: WorkerStatus }) {
+  const workerSwitch = useWorkerSwitch();
+  const { tone, Icon, title, detail } = describe(status);
+  // Only an operator pause can be cleared here; the API refuses the other kind too.
+  const action = !status.paused ? 'pause' : status.pause_reason === 'operator' ? 'resume' : null;
 
   return (
-    <div className="worker-banner worker-banner-online" role="status">
-      <CircleCheck size={18} aria-hidden="true" />
-      <div>
-        <p className="font-medium">
-          Worker online, {status.mode === 'running' ? 'running a job' : 'idle'}
-        </p>
-        <p>
-          Last heartbeat {formatDateTime(status.last_seen_at)}
-          {status.active_job_id ? ` · Active job ${status.active_job_id}` : ''}.
-        </p>
+    <div className={`worker-banner worker-banner-${tone}`}>
+      <Icon size={18} aria-hidden="true" />
+      <div className="flex-1" role="status">
+        <p className="font-medium">{title}</p>
+        <p>{detail}</p>
+        {workerSwitch.error && <p role="alert">{friendlyApiMessage(workerSwitch.error)}</p>}
       </div>
+      {action && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={workerSwitch.isPending}
+          title={action === 'pause' ? 'Cancels the active job and starts no new ones' : undefined}
+          onClick={() => workerSwitch.mutate(action)}
+        >
+          {action === 'pause' ? 'Stop all work' : 'Resume queue'}
+        </Button>
+      )}
     </div>
   );
 }

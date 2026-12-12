@@ -1,7 +1,7 @@
 """HTTP resource contracts, separate from the existing dashboard demo catalog."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr
 
@@ -14,6 +14,7 @@ from .contracts import (
     Model,
     PublishedReport,
     ShortText,
+    WorkerHeartbeat,
 )
 
 
@@ -51,6 +52,28 @@ class ExperimentResource(Contract):
 
 class ExperimentPage(Contract):
     items: list[ExperimentResource]
+    next_cursor: Identifier | None
+
+
+class WorkerStatus(WorkerHeartbeat):
+    pause_reason: Literal["operator", "stop_unconfirmed"] | None
+
+
+class AuditEntry(Contract):
+    """Fixed vocabulary only; audit rows hold no request bodies, addresses or messages."""
+
+    id: Identifier
+    recorded_at: datetime
+    actor: str
+    action: str
+    outcome: Literal["success", "failure"]
+    subject_type: str
+    subject_id: Identifier
+    reason_code: str | None
+
+
+class AuditPage(Contract):
+    items: list[AuditEntry]
     next_cursor: Identifier | None
 
 

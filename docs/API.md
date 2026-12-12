@@ -28,6 +28,9 @@ still binds to loopback and must not be internet exposed.
 | Admin | `POST /experiments/{id}/cancel` | Cancel queued work or request cooperative cancellation |
 | Admin | `POST /experiments/{id}/retry` | 202; new queued job linked to same experiment, retain old job |
 | Admin | `GET /worker` | Last durable heartbeat, availability, active job and pause state |
+| Admin | `POST /worker/pause` | Stop switch: no new claims, cancel active work; idempotent |
+| Admin | `POST /worker/resume` | Clear an operator pause; 409 `stop_unconfirmed` if an engine stop was never confirmed |
+| Admin | `GET /audit?limit=20&cursor=AUD-id&outcome=failure` | Audit events, newest first |
 
 Pagination sorts ascending by immutable resource ID. Limits are 1–100, default
 20. The next cursor is the last returned ID when another item exists. Cursors
@@ -35,7 +38,7 @@ are validated IDs, not encoded SQL/paths. A moving collection is not a consisten
 snapshot: new IDs sorting behind a cursor require a fresh listing. No private
 registry, job, audit or session data is returned by public metadata queries.
 
-All experiment writes require `Idempotency-Key`, a 1–64 character approved ID.
+The audit list sorts newest first instead. All experiment writes require `Idempotency-Key`, a 1–64 character approved ID.
 Create also requires the same key in `ExperimentSubmitRequest.idempotency_key`.
 See the existing Pydantic schemas for the complete bounded config. Unknown fields,
 shell commands, paths, URLs, raw prompts and model-download options are rejected.
@@ -67,9 +70,11 @@ pins and recorded hardware/driver/methodology identity; changed provenance needs
 a new experiment ID.
 
 `GET /worker` is read-only. No heartbeat returns `availability="unknown"`; a
-heartbeat within 90 seconds is `online`, otherwise `offline`. Online reports `idle`
+heartbeat within 90 seconds is `online`, otherwise `offline`. An active job whose lease
+expired also makes the worker `offline`, however recent its heartbeat. Online reports `idle`
 or `running` with the active job ID; offline/unknown never claims live execution.
-The persisted pause flag is returned separately. This route does not claim that
+The persisted pause flag and its reason (`operator` or `stop_unconfirmed`) are returned
+separately. `GET /health` is liveness; `GET /health/ready` also checks the database. This route does not claim that
 the worker is healthy, that a model is resident, or that GPU work has started.
 
 Existing config caps apply: context 8192, output 2048, warmups 5, repetitions 20,

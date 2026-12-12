@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
+  auditPageSchema,
   errorEnvelopeSchema,
   experimentPageSchema,
   experimentResourceSchema,
   registrySchema,
   sessionInfoSchema,
-  workerHeartbeatSchema,
+  workerStatusSchema,
+  type AuditPage,
   type LiveExperiment,
   type LiveExperimentPage,
   type SessionInfo,
@@ -60,6 +62,8 @@ export function friendlyApiMessage(error: unknown): string {
     unapproved_config:
       'The selected pins or settings are not approved by the local runner. Check the registry and hardware fields.',
     validation_error: 'Some fields are invalid. Review the highlighted values.',
+    stop_unconfirmed:
+      'The engine stop was never confirmed. Stop the engine, then start the worker with --resume.',
     not_found: 'The requested record was not found.',
     invalid_response:
       'The API response did not match the console contracts. Check that the web and API versions match.',
@@ -186,7 +190,23 @@ export function createApiClient({ baseUrl, fetchImpl }: ClientOptions = {}) {
     getRegistry: (signal?: AbortSignal): Promise<Registry> =>
       request('/api/v1/registry', registrySchema, { signal }),
     getWorker: (signal?: AbortSignal): Promise<WorkerStatus> =>
-      request('/api/v1/worker', workerHeartbeatSchema, { signal }),
+      // A frozen API must become an error, not leave the last "online" answer on screen.
+      request('/api/v1/worker', workerStatusSchema, {
+        signal: AbortSignal.any([AbortSignal.timeout(8_000), ...(signal ? [signal] : [])]),
+      }),
+    pauseWorker: (csrf: string) =>
+      request('/api/v1/worker/pause', workerStatusSchema, { method: 'POST', csrf }),
+    resumeWorker: (csrf: string) =>
+      request('/api/v1/worker/resume', workerStatusSchema, { method: 'POST', csrf }),
+    listAudit: (
+      params: { cursor?: string | null; failuresOnly?: boolean },
+      signal?: AbortSignal,
+    ): Promise<AuditPage> => {
+      const search = new URLSearchParams({ limit: '50' });
+      if (params.cursor) search.set('cursor', params.cursor);
+      if (params.failuresOnly) search.set('outcome', 'failure');
+      return request(`/api/v1/audit?${search.toString()}`, auditPageSchema, { signal });
+    },
     listExperiments: (params: ExperimentListParams = {}, signal?: AbortSignal) => {
       const search = new URLSearchParams();
       search.set('limit', String(params.limit ?? 50));

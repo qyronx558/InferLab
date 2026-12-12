@@ -55,6 +55,29 @@ const UNKNOWN_WORKER = {
   mode: null,
   active_job_id: null,
   paused: false,
+  pause_reason: null,
+};
+
+const ONLINE_WORKER = {
+  availability: 'online',
+  worker_id: 'worker-test',
+  observed_at: '2026-10-23T12:00:10Z',
+  last_seen_at: '2026-10-23T12:00:05Z',
+  mode: 'idle',
+  active_job_id: null,
+  paused: false,
+  pause_reason: null,
+};
+
+const AUDIT = {
+  id: 'AUD-test',
+  recorded_at: '2026-10-23T12:00:00Z',
+  actor: 'worker',
+  action: 'fail',
+  outcome: 'failure',
+  subject_type: 'job',
+  subject_id: 'JOB-test',
+  reason_code: 'worker_lost',
 };
 
 function makeExperiment(
@@ -144,7 +167,16 @@ function installFetch({ authenticated = true, experiment, worker }: FetchSetup =
       return json(SESSION);
     }
     if (path === '/api/v1/registry') return json(REGISTRY);
-    if (path === '/api/v1/worker') return json(worker ?? UNKNOWN_WORKER);
+    if (path === '/api/v1/worker') {
+      const value = typeof worker === 'function' ? (worker as () => unknown)() : worker;
+      if (value instanceof Error) throw value;
+      return json(value ?? UNKNOWN_WORKER);
+    }
+    if (path === '/api/v1/worker/pause') {
+      return json({ ...UNKNOWN_WORKER, paused: true, pause_reason: 'operator' });
+    }
+    if (path === '/api/v1/worker/resume') return json(UNKNOWN_WORKER);
+    if (path === '/api/v1/audit') return json({ items: [AUDIT], next_cursor: null });
     if (path === '/api/v1/experiments' && method === 'GET') {
       return json({ items: experiment ? [experiment] : [], next_cursor: null });
     }
@@ -273,6 +305,7 @@ describe('live admin console', () => {
         mode: 'running',
         active_job_id: running.job.id,
         paused: false,
+        pause_reason: null,
       },
     });
     renderAdmin('/admin/experiments/exp-running');
@@ -289,5 +322,58 @@ describe('live admin console', () => {
     const headers = cancel?.init.headers as Record<string, string>;
     expect(headers['X-CSRF-Token']).toBe(SESSION.csrf_token);
     expect(headers['Idempotency-Key']).toMatch(/^idem-/);
+  });
+
+  it('stops showing an online worker as soon as the API cannot be reached', async () => {
+    const user = userEvent.setup();
+    let reachable = true;
+    installFetch({ worker: () => (reachable ? ONLINE_WORKER : new TypeError('Failed to fetch')) });
+    renderAdmin('/admin/activity');
+    expect(await screen.findByText('Worker online, idle')).toBeVisible();
+
+    reachable = false;
+    window.dispatchEvent(new Event('visibilitychange')); // Waking the tab polls at once.
+    expect(await screen.findByText('Worker status unavailable')).toBeVisible();
+    expect(screen.queryByText('Worker online, idle')).not.toBeInTheDocument();
+
+    reachable = true;
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Worker online, idle')).toBeVisible();
+  });
+
+  it('reports offline even when paused and cannot clear an unconfirmed stop', async () => {
+    installFetch({
+      worker: {
+        ...ONLINE_WORKER,
+        availability: 'offline',
+        mode: null,
+        paused: true,
+        pause_reason: 'stop_unconfirmed',
+      },
+    });
+    renderAdmin('/admin/experiments');
+    expect(await screen.findByText('Worker offline and paused')).toBeVisible();
+    expect(screen.getByText(/engine stop was never confirmed/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Resume queue' })).not.toBeInTheDocument();
+  });
+
+  it('operates the stop switch and lists recorded events', async () => {
+    const user = userEvent.setup();
+    const { calls } = installFetch();
+    renderAdmin('/admin/activity');
+    expect(await screen.findByText('(worker_lost)')).toBeVisible();
+
+    await user.click(await screen.findByRole('button', { name: 'Stop all work' }));
+    expect(await screen.findByText('Worker paused')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Resume queue' }));
+    expect(await screen.findByText('Worker has not reported a heartbeat')).toBeVisible();
+
+    for (const path of ['/api/v1/worker/pause', '/api/v1/worker/resume']) {
+      const call = calls.find((entry) => entry.path === path);
+      expect(call?.method).toBe('POST');
+      expect((call?.init.headers as Record<string, string>)['X-CSRF-Token']).toBe(
+        SESSION.csrf_token,
+      );
+    }
   });
 });

@@ -65,7 +65,7 @@ fails checks; generated files are never silently fixed during CI.
   check content, licenses and secrets before any real deployment.
 - **WorkerHeartbeat:** server observation and last-seen timestamps, online/offline/
   unknown availability, idle/running mode, active job and pause flag. Online means
-  last seen <=90 seconds ago; offline means older. Unknown/offline cannot claim
+  last seen <=90 seconds ago; offline means older, or that the worker lost its lease. Unknown/offline cannot claim
   live execution. All timestamps require timezone information.
 
 Required nullable measurements use `value: null` with an `unavailable_reason`.
