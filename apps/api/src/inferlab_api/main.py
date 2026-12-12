@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
 from . import error_log
+from .admission import runner_from_environment
 from .database.models import WorkerControl, utc_now
 from .database.session import create_database_engine, session_factory
 from .dependencies import RunnerPort, Settings
@@ -74,7 +75,7 @@ def create_app(
     )
     application.state.settings = config
     application.state.session_factory = session_factory(engine) if engine is not None else None
-    application.state.runner = runner
+    application.state.runner = runner or runner_from_environment()
     application.state.clock = clock
     application.add_middleware(
         CORSMiddleware,

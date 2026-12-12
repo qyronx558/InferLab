@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
+from statistics import median
 from threading import Event
 from typing import Any
 
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 from test_worker import FakeBackend, Harness, job_state, supervisor
 
 from inferlab_api import error_log, operations
-from inferlab_api.database.models import AdminSession, AuditEvent, Job, WorkerControl
+from inferlab_api.database.models import AdminSession, AuditEvent, Job, RunMetric, WorkerControl
 from inferlab_api.database.session import session_factory
 
 BASE = "/api/v1"
@@ -280,3 +281,26 @@ def test_backup_is_consistent_while_the_database_is_open_and_restores(
     before = target.read_bytes()
     assert operations.main(["backup", str(target)]) == 1  # Never overwrites an older backup.
     assert target.read_bytes() == before
+
+
+def test_results_command_shows_measured_medians(
+    worker: Harness, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    worker.queue()
+    supervisor(worker, FakeBackend(worker, "complete")).serve(Event(), once=True)
+    with Session(worker.engine) as session:
+        runs = session.scalars(sa.select(RunMetric).order_by(RunMetric.repetition)).all()
+        assert runs
+        for run in runs:
+            run.request_latency_ms, run.request_latency_ms_reason = 9000.0, None
+            if run.kind == "measured":
+                run.request_latency_ms = 100.0 + run.repetition
+        experiment = runs[0].experiment_id
+        measured = [run.request_latency_ms or 0 for run in runs if run.kind == "measured"]
+        session.commit()
+    monkeypatch.setattr(operations, "create_database_engine", lambda: worker.engine)
+    assert operations.main(["results", experiment]) == 0
+    last = capsys.readouterr().out.splitlines()[-1].split()
+    assert last[:4] == ["median", "-", f"{median(measured):.1f}", "-"]  # Missing is not zero.
+    assert operations.main(["results", "EXP-unknown"]) == 1
+    assert "No completed job" in capsys.readouterr().err

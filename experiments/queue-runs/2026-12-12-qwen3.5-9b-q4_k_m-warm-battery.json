@@ -1,0 +1,223 @@
+{
+  "experiment_id": "exp-mxkisl30du4h0",
+  "attempt": 1,
+  "methodology": "ollama-stream-v1",
+  "clock": {
+    "resolution_seconds": 1e-7,
+    "monotonic": true
+  },
+  "loaded_model": {
+    "name": "qwen3.5:9b",
+    "digest": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+    "size_bytes": 5437652990,
+    "gpu_bytes": 5437652990,
+    "context_tokens": 2048
+  },
+  "runs": [
+    {
+      "kind": "warmup",
+      "repetition": 0,
+      "start_ns": 28885507364800,
+      "first_content_ns": 28885939852600,
+      "done_ns": 28893710553000,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 8199538300,
+        "load_duration_ns": 7332900,
+        "prompt_eval_duration_ns": 413009000,
+        "eval_duration_ns": 7747477000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "warmup",
+      "repetition": 1,
+      "start_ns": 28893725627200,
+      "first_content_ns": 28893863497900,
+      "done_ns": 28901612251700,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7882057100,
+        "load_duration_ns": 5878700,
+        "prompt_eval_duration_ns": 85130000,
+        "eval_duration_ns": 7749069000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 0,
+      "start_ns": 28901626009000,
+      "first_content_ns": 28901749063400,
+      "done_ns": 28909488079300,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7850270400,
+        "load_duration_ns": 10527200,
+        "prompt_eval_duration_ns": 96821000,
+        "eval_duration_ns": 7739243000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 1,
+      "start_ns": 28909501181500,
+      "first_content_ns": 28909597464000,
+      "done_ns": 28917315835400,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7811788600,
+        "load_duration_ns": 7207800,
+        "prompt_eval_duration_ns": 82796000,
+        "eval_duration_ns": 7718622000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 2,
+      "start_ns": 28917329412900,
+      "first_content_ns": 28917424776600,
+      "done_ns": 28925158706400,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7827080200,
+        "load_duration_ns": 6869900,
+        "prompt_eval_duration_ns": 82989000,
+        "eval_duration_ns": 7733867000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 3,
+      "start_ns": 28925174099400,
+      "first_content_ns": 28925281138900,
+      "done_ns": 28933037244700,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7859567600,
+        "load_duration_ns": 5889300,
+        "prompt_eval_duration_ns": 92510000,
+        "eval_duration_ns": 7757234000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 4,
+      "start_ns": 28933051662100,
+      "first_content_ns": 28933156034900,
+      "done_ns": 28940918880500,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7863171100,
+        "load_duration_ns": 6002000,
+        "prompt_eval_duration_ns": 91356000,
+        "eval_duration_ns": 7763195000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 5,
+      "start_ns": 28940931332400,
+      "first_content_ns": 28941023305300,
+      "done_ns": 28948770669500,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7833871500,
+        "load_duration_ns": 5493400,
+        "prompt_eval_duration_ns": 78304000,
+        "eval_duration_ns": 7747528000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 6,
+      "start_ns": 28948785045000,
+      "first_content_ns": 28948886900200,
+      "done_ns": 28956643359100,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7854564000,
+        "load_duration_ns": 6761700,
+        "prompt_eval_duration_ns": 87155000,
+        "eval_duration_ns": 7757068000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 7,
+      "start_ns": 28956656973900,
+      "first_content_ns": 28956768739600,
+      "done_ns": 28964550599700,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7886716000,
+        "load_duration_ns": 5859000,
+        "prompt_eval_duration_ns": 85443000,
+        "eval_duration_ns": 7782063000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 8,
+      "start_ns": 28964563600500,
+      "first_content_ns": 28964653420700,
+      "done_ns": 28972432203800,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7865211600,
+        "load_duration_ns": 5488900,
+        "prompt_eval_duration_ns": 77865000,
+        "eval_duration_ns": 7779115000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 9,
+      "start_ns": 28972446050800,
+      "first_content_ns": 28972538114900,
+      "done_ns": 28980262792500,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 7813455400,
+        "load_duration_ns": 7080000,
+        "prompt_eval_duration_ns": 77995000,
+        "eval_duration_ns": 7725137000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    }
+  ],
+  "note": "AI-run on the owner's laptop on battery, GPU limited to 40 W. Checked with nvidia-smi shortly after the run, not recorded during it."
+}

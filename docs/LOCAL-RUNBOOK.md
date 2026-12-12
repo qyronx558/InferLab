@@ -90,8 +90,8 @@ have no GPU access:
 - 8 GB of VRAM is shared with the desktop and any other GPU process. Containers do not
   partition it.
 
-Point a native worker at the Compose database. The policy and runner are yours to
-supply, as described in [WORKER.md](WORKER.md):
+Point a native worker at the Compose database. The [user guide](USER-GUIDE.md#4-run-benchmarks-through-the-queue)
+has the full steps for the included Ollama runner. For your own plugin, see [WORKER.md](WORKER.md):
 
 ```powershell
 $password = (Get-Content .local\docker\secrets\db-password -Raw).Trim()

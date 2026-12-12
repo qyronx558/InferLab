@@ -57,7 +57,10 @@ services:
       target: api
     environment:
       INFERLAB_CONSOLE_ORIGIN: https://127.0.0.1:${INFERLAB_WEB_PORT:-5173}
+      # Set to /etc/inferlab/runner/admission.json after inferlab-runner-setup.
+      INFERLAB_ADMISSION_FILE: ${INFERLAB_ADMISSION_FILE:-}
     secrets: [db-password, admin-password-hash, tls-cert, tls-key]
+    volumes: ['${INFERLAB_STACK_DIR:-./.local/docker}/runner:/etc/inferlab/runner:ro']
     ports: ['127.0.0.1:${INFERLAB_API_PORT:-8000}:8000']
     stop_grace_period: 20s
     depends_on:

@@ -1,7 +1,8 @@
 # Benchmark runner: design review and owner exercise
 
-Status: proposal only. No `benchmark_runner.py` or submitted runner design exists
-in this checkout. This review therefore evaluates the requirements against the
+Status: implemented by an AI assistant at the owner's explicit request, with the
+differences described in [BENCHMARK-RUNNER.md](BENCHMARK-RUNNER.md). The text below is
+the original review, kept for its reasoning. This review therefore evaluates the requirements against the
 existing [engine protocol](../packages/inferlab_core/src/inferlab_core/engines/protocol.py),
 [metrics](METRICS.md), and experiment/run contracts. The algorithm, test matrix and
 signatures below are for the owner to implement; no runner or tests are implemented

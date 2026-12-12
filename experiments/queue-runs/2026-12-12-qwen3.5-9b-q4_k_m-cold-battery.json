@@ -1,0 +1,64 @@
+{
+  "experiment_id": "exp-mxkiv3b88fhiv",
+  "attempt": 1,
+  "methodology": "ollama-stream-v1",
+  "clock": {
+    "resolution_seconds": 1e-7,
+    "monotonic": true
+  },
+  "loaded_model": null,
+  "runs": [
+    {
+      "kind": "measured",
+      "repetition": 0,
+      "start_ns": 28990482622800,
+      "first_content_ns": 29001449398900,
+      "done_ns": 29009254580700,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 18768559300,
+        "load_duration_ns": 10575909700,
+        "prompt_eval_duration_ns": 378622000,
+        "eval_duration_ns": 7782278000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 1,
+      "start_ns": 29011478407200,
+      "first_content_ns": 29022400330400,
+      "done_ns": 29030050450900,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 18568586500,
+        "load_duration_ns": 10542247200,
+        "prompt_eval_duration_ns": 367389000,
+        "eval_duration_ns": 7629643000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    },
+    {
+      "kind": "measured",
+      "repetition": 2,
+      "start_ns": 29032013428300,
+      "first_content_ns": 29043432068300,
+      "done_ns": 29051128001900,
+      "content_chunks": 256,
+      "stop_reason": "length",
+      "metadata": {
+        "total_duration_ns": 19110529100,
+        "load_duration_ns": 11015828900,
+        "prompt_eval_duration_ns": 360651000,
+        "eval_duration_ns": 7674427000,
+        "prompt_eval_count": 29,
+        "eval_count": 256
+      }
+    }
+  ],
+  "note": "AI-run on the owner's laptop on battery, GPU limited to 40 W. Checked with nvidia-smi shortly after the run, not recorded during it."
+}

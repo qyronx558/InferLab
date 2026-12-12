@@ -65,8 +65,8 @@ class RunnerPlugin(Protocol):
     config to engine requests, honor cancellation and return all expected runs.
     stop_and_confirm must stop/confirm all worker-owned engine work, including
     orphaned requests after restart. An HTTP disconnect alone is not confirmation.
-    Implementations use bounded I/O and dedicated local engines. Metric math and
-    benchmark run generation remain owner-authored; no default plugin is supplied.
+    Implementations use bounded I/O and dedicated local engines. ollama_runner is the
+    supplied implementation; nothing runs until the operator selects a plugin.
     """
 
     def verify_installation(

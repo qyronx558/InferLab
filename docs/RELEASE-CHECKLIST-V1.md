@@ -3,14 +3,16 @@
 Review of the project against the [PRD](PRD.md) and its
 [15 release gates](DEFINITION-OF-DONE.md), 2026-12-12.
 
-**Verdict: not ready for v1.0.** The platform around the benchmark is built and tested. The benchmark
-itself is not, so gates D10 and D11 cannot pass. Until then, describe it as a pre-release.
+**Verdict: not ready for v1.0.** The benchmark runner works, but no measured report is published, so
+gates D10 and D11 cannot pass. Until then, describe it as a pre-release.
 
 ## Must be done before v1.0
 
-- [ ] **Owner writes the benchmark runner**, including time to first token and a real check that the
-      engine stopped (D07, D09, D10).
-- [ ] Run one real experiment through the queue: 2 warmups, 10 repetitions (D10).
+- [x] Benchmark runner with time to first token and a real check that the engine stopped. Written by
+      AI at the owner's request (D07, D09, D10).
+- [x] Run one real experiment through the queue: 2 warmups, 10 repetitions (D10). Done on battery.
+- [ ] Owner reads the runner and can explain how it measures.
+- [ ] Repeat that experiment on mains power, so it can be published (D10).
 - [ ] Publish that report, so the site shows real data instead of demo data (D02, D11, D12).
 - [ ] Have another person repeat a published result and record what happened (D10).
 - [ ] Practise a rollback of the live site once (D12).
@@ -34,10 +36,10 @@ itself is not, so gates D10 and D11 cannot pass. Until then, describe it as a pr
 | D04 Session and origin | Automated | `tests/test_api.py` |
 | D05 Bounded input | Automated | `tests/test_api.py`, `tests/test_contracts.py` |
 | D06 Durable queue | Automated | `tests/test_api.py`, `tests/test_worker.py` |
-| D07 Offline and recovery | Partly | Simulated only; real sleep open |
+| D07 Offline and recovery | Partly | Real worker killed during GPU work, recovered on attempt 2; real sleep open |
 | D08 Bounded retries | Automated | `tests/test_worker.py` |
-| D09 Cancel, timeout, stop switch | Partly | Simulated only; real engine stop open |
-| D10 Honest measurement | **Open** | [Baseline](BENCHMARK-PROTOCOL.md) has no time to first token and did not use the queue |
+| D09 Cancel, timeout, stop switch | Partly | Real GPU job stopped and unloaded; real timeout open |
+| D10 Honest measurement | **Open** | [First queue runs](CASE-STUDY.md#first-runs-through-the-queue) exist, on battery; not repeated by another person |
 | D11 Every figure traceable | **Open** | No measured report on the dashboard |
 | D12 Safe publishing | Partly | Rejections tested; real release and rollback open |
 | D13 Usable and responsive | Automated | Browser tests at desktop and 375 px widths |

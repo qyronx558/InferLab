@@ -17,13 +17,13 @@ shows a missing value as missing instead of zero.
 
 ## Status
 
-| Part                                                         | State                                                                                               |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Public website                                               | Live on free hosting; shows **synthetic demo data**, labelled as such                               |
-| Local API, admin console, job queue, worker                  | Work and are tested with simulated runners                                                          |
-| Ollama and llama.cpp connectors                              | Implemented, tested against mocks                                                                   |
-| Real measurement                                             | [One small baseline](docs/CASE-STUDY.md#measured-performance): stable-code 3B at about 120 tokens/s |
-| Benchmark runner (time to first token, cold starts, quality) | **Not written yet.** Reserved for the project owner                                                 |
+| Part                                                  | State                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Public website                                        | Live on free hosting; shows **synthetic demo data**, labelled as such                               |
+| Local API, admin console, job queue, worker           | Work; also run with a real model on the GPU                                                         |
+| Ollama and llama.cpp connectors                       | Implemented, tested against mocks                                                                   |
+| Real measurement                                      | [One small baseline](docs/CASE-STUDY.md#measured-performance): stable-code 3B at about 120 tokens/s |
+| Benchmark runner (time to first token, warm and cold) | [Works with Ollama](docs/BENCHMARK-RUNNER.md), written by AI. No quality or memory measurement yet  |
 
 So this is not v1.0 yet. The [release checklist](docs/RELEASE-CHECKLIST-V1.md) lists what is left.
 There is no hosted GPU: everything that runs a model runs on the owner's laptop, when it is on.
@@ -36,7 +36,7 @@ flowchart LR
   subgraph L[Owner's laptop, loopback only]
     A[Admin console] --> API[FastAPI] --> DB[(Database<br/>and job queue)]
     W[Worker<br/>one GPU job at a time] --> DB
-    W --> R[Benchmark runner<br/>not written yet] --> E[Ollama or llama.cpp<br/>on the GPU]
+    W --> R[Benchmark runner] --> E[Ollama<br/>on the GPU]
   end
   DB -->|reviewed and approved export| G[GitHub pull request] --> P
 ```
@@ -61,8 +61,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 npm.cmd run dev:web      # http://127.0.0.1:5173
 ```
 
-The [user guide](docs/USER-GUIDE.md) continues with the admin console, your own runner and
-publishing.
+The [user guide](docs/USER-GUIDE.md) continues with the admin console, running benchmarks
+through the queue and publishing.
 
 ## Who built what
 
